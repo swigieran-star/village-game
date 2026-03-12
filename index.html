@@ -278,6 +278,11 @@
     <div class="stat-label">Gold/Turn</div>
     <div class="stat-value" id="stat-income">0</div>
   </div>
+  <div class="stat">
+    <div class="stat-icon">🥩</div>
+    <div class="stat-label">Meat</div>
+    <div class="stat-value" id="stat-meat">0</div>
+  </div>
 </div>
 
 <!-- Build buttons -->
@@ -299,6 +304,12 @@
     <div class="build-name">Tower</div>
     <div class="build-cost">💰 30 gold</div>
     <div class="build-desc">+5 defense</div>
+  </button>
+  <button class="build-btn" data-type="cattle">
+    <div class="build-emoji">🐄</div>
+    <div class="build-name">Cattle Enclosure</div>
+    <div class="build-cost">💰 25 gold</div>
+    <div class="build-desc">+2 meat per turn</div>
   </button>
 </div>
 
@@ -323,13 +334,15 @@
   const COLS = 10, ROWS = 8;
 
   const BUILDINGS = {
-    house: { emoji: '🏠', name: 'House',  cost: 10, villagers: 1, goldPerTurn: 0,  defense: 0 },
-    farm:  { emoji: '🌾', name: 'Farm',   cost: 20, villagers: 0, goldPerTurn: 5,  defense: 0 },
-    tower: { emoji: '🗼', name: 'Tower',  cost: 30, villagers: 0, goldPerTurn: 0,  defense: 5 },
+    house:   { emoji: '🏠', name: 'House',  cost: 10, villagers: 1, goldPerTurn: 0, defense: 0, meatPerTurn: 0 },
+    farm:    { emoji: '🌾', name: 'Farm',   cost: 20, villagers: 0, goldPerTurn: 5, defense: 0, meatPerTurn: 0 },
+    tower:   { emoji: '🗼', name: 'Tower',  cost: 30, villagers: 0, goldPerTurn: 0, defense: 5, meatPerTurn: 0 },
+    cattle:  { emoji: '🐄', name: 'Cattle Enclosure', cost: 25, villagers: 0, goldPerTurn: 0, defense: 0, meatPerTurn: 2 },
   };
 
   let state = {
     gold: 100,
+    meat: 0,
     villagers: 0,
     defense: 0,
     turn: 1,
@@ -340,6 +353,7 @@
   // ── DOM refs ────────────────────────────────────────────────────────────────
   const gridEl        = document.getElementById('grid');
   const statGold      = document.getElementById('stat-gold');
+  const statMeat      = document.getElementById('stat-meat');
   const statVillagers = document.getElementById('stat-villagers');
   const statDefense   = document.getElementById('stat-defense');
   const statIncome    = document.getElementById('stat-income');
@@ -360,6 +374,7 @@
 
   function renderStats() {
     statGold.textContent      = state.gold;
+    statMeat.textContent      = state.meat;
     statVillagers.textContent = state.villagers;
     statDefense.textContent   = state.defense;
     statIncome.textContent    = `+${calcIncome()}`;
@@ -381,6 +396,7 @@
         if (b.villagers)    tip += ` (+${b.villagers} villager)`;
         if (b.goldPerTurn)  tip += ` (+${b.goldPerTurn} gold/turn)`;
         if (b.defense)      tip += ` (+${b.defense} defense)`;
+        if (b.meatPerTurn)  tip += ` (+${b.meatPerTurn} meat/turn)`;
         div.setAttribute('data-tooltip', tip);
       } else {
         div.textContent = '🌱';
@@ -476,7 +492,13 @@
   // ── Next Turn ────────────────────────────────────────────────────────────────
   nextTurnBtn.addEventListener('click', () => {
     const income = calcIncome();
+    let meatIncome = state.villagers === 0 ? 0 : 0; // base meat per turn
+    state.grid.forEach(cell => {
+      if (cell && BUILDINGS[cell]) meatIncome += BUILDINGS[cell].meatPerTurn;
+    });
+
     state.gold += income;
+    state.meat += meatIncome;
     state.turn++;
     state.selectedType = null;
 
@@ -484,7 +506,10 @@
     const rect = nextTurnBtn.getBoundingClientRect();
     floatPop(rect.left + rect.width / 2 - 20, rect.top - 10, `+${income} gold`);
 
-    addLog(`── Turn ${state.turn} ── Collected ${income} gold (${state.villagers} villagers + farms).`, 'gold');
+    let logMsg = `── Turn ${state.turn} ── Collected ${income} gold (${state.villagers} villagers + farms)`;
+    if (meatIncome > 0) logMsg += ` and ${meatIncome} meat`;
+    logMsg += '.';
+    addLog(logMsg, 'gold');
     render();
   });
 
@@ -495,6 +520,7 @@
     if (e.key === '1') buildBtns[0].click();
     if (e.key === '2') buildBtns[1].click();
     if (e.key === '3') buildBtns[2].click();
+    if (e.key === '4') buildBtns[3].click();
   });
 
   // ── Init ─────────────────────────────────────────────────────────────────────
